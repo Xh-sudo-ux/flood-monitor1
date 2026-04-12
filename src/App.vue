@@ -1,111 +1,123 @@
-<script setup>
-import { onMounted, ref } from 'vue'
-import * as Cesium from 'cesium'
-import * as echarts from 'echarts'
-
-// 你的 Cesium Ion 访问令牌
-Cesium.Ion.defaultAccessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiI2MjEzNDIzMi1jNGE0LTQyZDEtOTg3Yy1iMmMxNTIyMjZiOGUiLCJpZCI6NDE2MjA3LCJpYXQiOjE3NzU3ODk1OTF9.oSf6-NlH0uIjRVb69AgYlXnmgz8c6lSMzLBOFbuORy0'
-
-// 容器引用
-const earthContainer = ref(null)
-const chartContainer = ref(null)
-let viewer = null
-let chart = null
-
-onMounted(() => {
-  // 1. 初始化Cesium地球
-  viewer = new Cesium.Viewer(earthContainer.value, {
-    animation: false,
-    baseLayerPicker: false,
-    fullscreenButton: false,
-    geocoder: false,
-    homeButton: false,
-    infoBox: false,
-    sceneModePicker: false,
-    selectionIndicator: false,
-    timeline: false,
-    navigationHelpButton: false,
-    // 正确的地形配置
-    terrain: Cesium.Terrain.fromWorldTerrain({
-      requestWaterMask: true,
-      requestVertexNormals: true
-    })
-  })
-
-  // 移除Cesium默认logo
-  viewer.cesiumWidget.creditContainer.style.display = 'none'
-
-  // 定位到桂林漓江
-  viewer.camera.setView({
-    destination: Cesium.Cartesian3.fromDegrees(110.30, 25.27, 50000)
-  })
-
-  // 2. 初始化ECharts水位监测图
-  chart = echarts.init(chartContainer.value)
-  const option = {
-    title: {
-      text: '水位监测',
-      left: 'center',
-      textStyle: { color: '#fff' }
-    },
-    tooltip: { trigger: 'axis' },
-    grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-    xAxis: {
-      type: 'category',
-      data: ['1时', '3时', '5时', '7时', '9时', '11时', '13时', '15时', '17时', '19时', '21时', '23时'],
-      axisLine: { lineStyle: { color: '#fff' } },
-      axisLabel: { color: '#fff' }
-    },
-    yAxis: {
-      type: 'value',
-      name: '水位 (m)',
-      nameTextStyle: { color: '#fff' },
-      axisLine: { lineStyle: { color: '#fff' } },
-      axisLabel: { color: '#fff' },
-      splitLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } }
-    },
-    series: [{
-      name: '水位',
-      type: 'line',
-      data: [12.5, 13.2, 14.1, 15.3, 16.2, 17.5, 18.1, 17.8, 16.9, 15.8, 14.5, 13.8],
-      lineStyle: { color: '#4CAF50' },
-      areaStyle: {
-        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-          { offset: 0, color: 'rgba(76,175,80,0.5)' },
-          { offset: 1, color: 'rgba(76,175,80,0.1)' }
-        ])
-      }
-    }]
-  }
-  chart.setOption(option)
-
-  // 响应窗口大小变化
-  window.addEventListener('resize', () => {
-    viewer?.resize()
-    chart?.resize()
-  })
-})
-</script>
-
 <template>
-  <div class="app-container">
-    <!-- Cesium地球容器 -->
-    <div ref="earthContainer" class="earth-container"></div>
-    <!-- ECharts水位监测图容器 -->
-    <div ref="chartContainer" class="chart-container"></div>
-    <!-- 路由出口：用来加载遥感、风险页面 -->
-    <router-view />
+  <div id="cesiumContainer"></div>
+  <div class="legend">
+    <div class="legend-title">🌊 漓江水体变化（洪涝前后）</div>
+    <div><span class="color-box before"></span> 洪涝前 (2024-05-27)</div>
+    <div><span class="color-box after"></span> 洪涝后 (2024-06-20)</div>
   </div>
 </template>
 
-<style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
-html, body, .app-container { width: 100%; height: 100%; overflow: hidden; }
-.earth-container { width: 100%; height: 100%; }
-.chart-container {
-  position: absolute; top: 20px; left: 20px;
-  width: 300px; height: 200px;
-  background: rgba(0,0,0,0.7); border-radius: 8px; z-index: 10;
-  pointer-events: none;
+<script setup>
+import { onMounted } from 'vue'
+import * as Cesium from 'cesium'
+import 'cesium/Build/Cesium/Widgets/widgets.css'
+
+onMounted(async () => {
+  // 创建 Viewer，不指定地形（使用默认椭球体），只使用卫星影像底图
+  const viewer = new Cesium.Viewer('cesiumContainer', {
+    imageryProvider: new Cesium.ArcGisMapServerImageryProvider({
+      url: 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer'
+    }),
+    baseLayerPicker: false,
+    timeline: false,
+    animation: false,
+    infoBox: false,
+    selectionIndicator: false,
+    // 地形：注释掉，避免报错
+    // terrainProvider: Cesium.createWorldTerrain()   // 此行导致错误
+  })
+
+  // 加载洪涝前水体（蓝色半透明）
+  const beforeSource = await Cesium.GeoJsonDataSource.load('/masks/11mask_20240527.geojson', {
+    fill: Cesium.Color.BLUE.withAlpha(0.5),
+    stroke: Cesium.Color.WHITE,
+    strokeWidth: 1
+  })
+  viewer.dataSources.add(beforeSource)
+
+  // 加载洪涝后水体（红色半透明）
+  const afterSource = await Cesium.GeoJsonDataSource.load('/masks/11mask_20240620.geojson', {
+    fill: Cesium.Color.RED.withAlpha(0.5),
+    stroke: Cesium.Color.YELLOW,
+    strokeWidth: 1
+  })
+  viewer.dataSources.add(afterSource)
+
+  // 合并两个数据源的所有多边形顶点，计算整体范围并飞入
+  const entities = [...beforeSource.entities.values, ...afterSource.entities.values]
+  if (entities.length > 0) {
+    // 收集所有顶点坐标（Cartesian3）
+    const vertices = []
+    entities.forEach(entity => {
+      const positions = entity.polygon?.hierarchy?.positions
+      if (positions) {
+        for (let i = 0; i < positions.length; i++) {
+          vertices.push(positions[i])
+        }
+      }
+    })
+    if (vertices.length > 0) {
+      const boundingSphere = Cesium.BoundingSphere.fromPoints(vertices)
+      const rectangle = Cesium.Rectangle.fromBoundingSphere(boundingSphere)
+      viewer.camera.flyTo({
+        destination: rectangle,
+        orientation: {
+          heading: Cesium.Math.toRadians(0),
+          pitch: Cesium.Math.toRadians(-35),
+          roll: 0
+        },
+        duration: 2
+      })
+    } else {
+      viewer.zoomTo(beforeSource)
+    }
+  } else {
+    console.warn('没有找到任何水体多边形')
+  }
+
+  console.log('洪涝前后水体已加载完成')
+})
+</script>
+
+<style scoped>
+#cesiumContainer {
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.legend {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  background: rgba(0, 0, 0, 0.7);
+  color: white;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-family: 'Microsoft YaHei', sans-serif;
+  font-size: 14px;
+  backdrop-filter: blur(5px);
+  z-index: 100;
+  border-left: 4px solid #00aaff;
+  pointer-events: none; /* 让图例不干扰点击 */
+}
+.legend-title {
+  font-weight: bold;
+  margin-bottom: 8px;
+  font-size: 16px;
+}
+.color-box {
+  display: inline-block;
+  width: 20px;
+  height: 12px;
+  border-radius: 2px;
+  margin-right: 8px;
+}
+.color-box.before {
+  background: rgba(0, 0, 255, 0.5);
+}
+.color-box.after {
+  background: rgba(255, 0, 0, 0.5);
 }
 </style>
