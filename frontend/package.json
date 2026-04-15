@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "ant-design-vue": "^4.2.6",
+    "axios": "^1.15.0",
     "cesium": "^1.140.0",
     "echarts": "^6.0.0",
     "vite-plugin-cesium": "^1.2.23",

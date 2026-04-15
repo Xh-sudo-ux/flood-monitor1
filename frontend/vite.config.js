@@ -1,13 +1,12 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
-import cesium from 'vite-plugin-cesium' // 关键：处理Cesium静态资源
+import cesium from 'vite-plugin-cesium'
 
-// https://vitejs.dev/config/
 export default defineConfig({
   plugins: [
     vue(),
-    cesium() // 必须添加！否则Cesium资源加载失败
+    cesium()
   ],
   resolve: {
     alias: {
@@ -16,7 +15,13 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    open: true
+    open: true,
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true
+      }
+    }
   },
   build: {
     sourcemap: false
