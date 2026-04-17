@@ -11,7 +11,7 @@ class ImageMetadata(Base):
     height = Column(Integer)
     bands = Column(Integer)
     size_mb = Column(Float)
-    capture_time = String()
+    capture_time = Column(String)
     upload_time = Column(String)
     resolution = Column(Float)
     satellite = Column(String)

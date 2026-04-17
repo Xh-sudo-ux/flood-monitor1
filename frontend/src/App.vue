@@ -9,7 +9,7 @@
         <router-link to="/history-image" class="nav-link" active-class="active">历史影像</router-link>
       </div>
     </nav>
-    
+
     <!-- 路由页面 -->
     <div class="page-content">
       <router-view></router-view>
@@ -18,7 +18,7 @@
 </template>
 
 <script setup>
-// 导航栏组件，无需额外逻辑
+// 这里清空，不要写任何Cesium相关代码
 </script>
 
 <style scoped>
@@ -38,12 +38,12 @@
   background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
   color: white;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  z-index: 100;
 }
 
 .nav-brand {
   font-size: 18px;
   font-weight: bold;
-  font-family: 'Microsoft YaHei', sans-serif;
 }
 
 .nav-links {
